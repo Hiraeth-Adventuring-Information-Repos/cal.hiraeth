@@ -191,9 +191,10 @@
     els.searchInput.value = state.searchTerm;
 
     els.dayNames.innerHTML = "";
-    WEEKDAYS.forEach((dayName) => {
+    WEEKDAYS.forEach((dayName, index) => {
       const item = document.createElement("div");
       item.className = "day-name";
+      if (index >= 5) item.classList.add("weekend");
       item.textContent = dayName;
       els.dayNames.appendChild(item);
     });
@@ -455,8 +456,9 @@
   }
 
   function renderMonthLabel() {
+    const monthNumber = state.monthIndex + 1;
     const displayYear = state.system === "pma" ? state.year + PMA_OFFSET : state.year;
-    els.monthLabel.textContent = `${MONTHS[state.monthIndex]} ${Math.abs(displayYear)} ${state.system.toUpperCase()}`;
+    els.monthLabel.textContent = `${MONTHS[state.monthIndex]} (${monthNumber}/12) ${Math.abs(displayYear)} ${state.system.toUpperCase()}`;
     els.systemSelect.value = state.system;
   }
 
@@ -527,12 +529,15 @@
     for (let i = 0; i < firstWeekday; i += 1) {
       const empty = document.createElement("div");
       empty.className = "day-cell empty";
+      if (i >= 5) empty.classList.add("weekend");
       els.calendarDays.appendChild(empty);
     }
 
     for (let day = 1; day <= DAYS_PER_MONTH; day += 1) {
+      const weekdayIndex = positiveMod(firstWeekday + day - 1, 7);
       const cell = document.createElement("div");
       cell.className = "day-cell";
+      if (weekdayIndex >= 5) cell.classList.add("weekend");
       cell.tabIndex = 0;
 
       if (state.year === WORLD_TODAY.year && state.monthIndex === WORLD_TODAY.month - 1 && day === WORLD_TODAY.day) {
