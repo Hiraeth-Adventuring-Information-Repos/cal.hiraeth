@@ -12,6 +12,8 @@
   --chip-fg: #2f2417;
   --focus: #2f58b7;
   --today-ring: #b33a34;
+  --weekend-header-fg: #54422f;
+  --weekend-cell-bg: rgba(0, 0, 0, 0.06);
 }
 
 body[data-theme="dark"] {
@@ -26,6 +28,8 @@ body[data-theme="dark"] {
   --chip-fg: #f2e7cf;
   --focus: #78a5ff;
   --today-ring: #de6a62;
+  --weekend-header-fg: #9f8867;
+  --weekend-cell-bg: rgba(0, 0, 0, 0.16);
 }
 
 * {
@@ -241,6 +245,10 @@ input:focus-visible,
   font-family: "Cinzel", serif;
 }
 
+.day-name.weekend {
+  color: var(--weekend-header-fg);
+}
+
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -257,6 +265,10 @@ input:focus-visible,
   flex-direction: column;
   gap: 6px;
   position: relative;
+}
+
+.day-cell.weekend {
+  background: var(--weekend-cell-bg);
 }
 
 .day-cell.empty {
