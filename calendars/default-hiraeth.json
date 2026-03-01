@@ -1,0 +1,41 @@
+{
+  "calendarDisplayName": "Hiraeth Core",
+  "colorTheme": {
+    "light": { "bg": "#eadcc0", "text": "#2f2213", "dot": "#8f3f3f" },
+    "dark":  { "bg": "#2d251c", "text": "#f2e7cf", "dot": "#d08f68" }
+  },
+  "events": [
+    {
+      "id": "founding",
+      "date": "0001-01-01",
+      "title": "Founding of the Beccin Empire",
+      "description": "The Beccin Empire is officially established.",
+      "group": "Historical",
+      "link": "https://www.hiraeth.wiki/"
+    },
+    {
+      "id": "midsummer",
+      "date": "0076-06-15",
+      "title": "Midsummer Festival",
+      "description": "A yearly celebration of the longest day.",
+      "group": "Holiday",
+      "link": "https://www.hiraeth.wiki/holidays/midsummer"
+    },
+    {
+      "id": "crimson-pact",
+      "date": "0257-04-10",
+      "title": "Start of the Crimson Pact Campaign",
+      "description": "Adventurers meet in Silverhaven, igniting world-shaping events.",
+      "group": "Campaign",
+      "link": "https://www.hiraeth.wiki/campaigns/crimson-pact"
+    },
+    {
+      "id": "cataclysm",
+      "date": "-0150-10-30",
+      "title": "The Great Cataclysm",
+      "description": "A magical disaster that reshaped the continent.",
+      "group": "Historical",
+      "link": "https://www.hiraeth.wiki/events/great-cataclysm"
+    }
+  ]
+}

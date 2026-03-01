@@ -1,0 +1,5 @@
+[
+  { "slug": "default", "name": "Hiraeth Core", "file": "./calendars/default-hiraeth.json" },
+  { "slug": "sample", "name": "Sample Hiraeth", "file": "./calendars/sample_hiraeth_events.json" },
+  { "slug": "bloodwrite", "name": "Curse of the Bloodwrite", "file": "./calendars/Curse-of-the-Bloodwrite.json" }
+]

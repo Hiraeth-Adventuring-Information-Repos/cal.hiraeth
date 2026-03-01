@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>D&D Campaign Calendar & Timeline</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1"
+    />
+    <style>
+      :root {
+        --fg: #2c1d0c;
+        --bg: #f7f1e1;
+        --paper: #f2e7c9;
+        --ink: #2a2016;
+        --accent: #8b5a2b;
+        --accent-2: #6e3f1b;
+        --muted: #6e5b46;
+        --line: #c2ad86;
+        --shadow: rgba(0, 0, 0, 0.08);
+        --highlight: #fff3a2;
+        --chip-bg: #eadbb6;
+        --chip-fg: #3a2b1a;
+        --link: #6a3d16;
+        --link-h: #8f4e16;
+        --event-holiday: #5a8f3d;
+        --event-historical: #7b3f8f;
+        --event-arcane: #166a8f;
+        --event-personal: #8f2e2e;
+      }
+      [data-theme="dark"] {
+        --fg: #f0e6d2;
+        --bg: #1e1a16;
+        --paper: #2a241d;
+        --ink: #f0e6d2;
+        --accent: #c79b62;
+        --accent-2: #d3b07a;
+        --muted: #b6a891;
+        --line: #66573f;
+        --shadow: rgba(0, 0, 0, 0.35);
+        --highlight: #4b432f;
+        --chip-bg: #3a3125;
+        --chip-fg: #f0e6d2;
+        --link: #f0cf86;
+        --link-h: #ffd48f;
+        --event-holiday: #86c46a;
+        --event-historical: #c07ad6;
+        --event-arcane: #6bbcd6;
+        --event-personal: #e07a7a;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: "Im Fell English", "Garamond", "Georgia", serif;
+        line-height: 1.35;
+        overflow: hidden;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background: radial-gradient(
+              circle at 20% 10%,
+              rgba(255, 255, 255, 0.06),
+              transparent 40%
+            ),
+          radial-gradient(
+              circle at 80% 20%,
+              rgba(0, 0, 0, 0.04),
+              transparent 35%
+            ),
+          radial-gradient(
+              circle at 30% 80%,
+              rgba(0, 0, 0, 0.03),
+              transparent 30%
+            ),
+          repeating-linear-gradient(
+              0deg,
+              transparent 0px,
+              transparent 6px,
+              rgba(0, 0, 0, 0.02) 7px,
+              rgba(0, 0, 0, 0.02) 8px
+            );
+        mix-blend-mode: multiply;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .app {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-rows: auto auto 1fr auto;
+        gap: 10px;
+        padding: 12px;
+        height: 100%;
+        box-sizing: border-box;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 12px;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        box-shadow: 0 2px 6px var(--shadow);
+        border-radius: 10px;
+      }
+      .title {
+        font-size: 1.2rem;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+        color: var(--accent-2);
+        cursor: pointer;
+        user-select: none;
+      }
+      .spacer {
+        flex: 1;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      select,
+      button,
+      .chip {
+        background: var(--chip-bg);
+        color: var(--chip-fg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-family: inherit;
+        font-size: 0.95rem;
+      }
+      button {
+        cursor: pointer;
+      }
+      a {
+        color: var(--link);
+      }
+      a:hover {
+        color: var(--link-h);
+      }
+      .panel {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        box-shadow: 0 2px 6px var(--shadow);
+        border-radius: 10px;
+        padding: 8px;
+        box-sizing: border-box;
+        min-height: 0;
+      }
+
+      .calendar-bar {
+        display: grid;
+        grid-template-columns: auto auto 1fr auto;
+        align-items: center;
+        gap: 10px;
+      }
+      .month-nav {
+        display: flex;
+        gap: 6px;
+      }
+      .month-label {
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        color: var(--ink);
+      }
+      .filters {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+      }
+      .chip input {
+        margin-right: 6px;
+      }
+
+      .calendar {
+        display: grid;
+        grid-template-rows: auto 1fr;
+        gap: 6px;
+        min-height: 0;
+      }
+      .weekday-row {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 4px;
+        padding: 0 4px;
+        color: var(--muted);
+        font-weight: 700;
+        font-size: 0.9rem;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 6px;
+        padding: 4px;
+        min-height: 0;
+        grid-auto-rows: 1fr;
+        overflow: hidden;
+      }
+      .day {
+        background: rgba(255, 255, 255, 0.2);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-height: 0;
+      }
+      .day-num {
+        font-weight: 700;
+        color: var(--accent);
+      }
+
+      .event-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        overflow: hidden;
+      }
+      .event-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.86rem;
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.25);
+        border: 1px solid var(--line);
+        cursor: pointer;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .event-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 6px;
+      }
+
+      .moon {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        border: 1px solid var(--line);
+        box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.3);
+        cursor: pointer;
+      }
+      .moon.new {
+        background: #222;
+      }
+      .moon.full {
+        background: #fff;
+      }
+      .moon.waxing {
+        background: linear-gradient(90deg, #fff 50%, #222 50%);
+      }
+      .moon.waning {
+        background: linear-gradient(90deg, #222 50%, #fff 50%);
+      }
+      .moon-tooltip {
+        position: fixed;
+        z-index: 30;
+        background: var(--paper);
+        color: var(--fg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: 0 6px 18px var(--shadow);
+        padding: 8px 10px;
+        font-size: 0.92rem;
+        max-width: 260px;
+        display: none;
+        pointer-events: none;
+      }
+      .moon-tooltip .mt-title {
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+      .moon-tooltip .mt-sub {
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+
+      .timeline-wrap {
+        display: grid;
+        grid-template-rows: auto 1fr;
+        gap: 6px;
+        min-height: 0;
+      }
+      .timeline-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .tl-controls {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .tl-controls button {
+        padding: 4px 8px;
+      }
+      .tl-scale {
+        font-size: 0.85rem;
+        color: var(--muted);
+        padding-left: 6px;
+      }
+      .timeline {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.08),
+          rgba(0, 0, 0, 0.02)
+        );
+        box-shadow: inset 0 2px 6px var(--shadow);
+        min-height: 160px;
+        transition: height 220ms ease, padding 220ms ease, opacity 180ms ease;
+      }
+      .timeline.collapsed {
+        height: 0px !important;
+        padding: 0 !important;
+        border-width: 0;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .timeline-inner {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 100%;
+        will-change: transform;
+        cursor: grab;
+        transform: translateX(0px);
+      }
+      .timeline-inner.dragging {
+        cursor: grabbing;
+      }
+      .axis {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        height: 2px;
+        background: var(--line);
+        transform: translateY(-50%);
+        width: 100%;
+      }
+      .tick {
+        position: absolute;
+        bottom: 50%;
+        transform: translateY(50%);
+        width: 1px;
+        background: var(--line);
+      }
+      .tick-label {
+        position: absolute;
+        top: calc(50% + 6px);
+        transform: translateX(-50%);
+        font-size: 0.8rem;
+        color: var(--muted);
+        white-space: nowrap;
+        background: rgba(0, 0, 0, 0);
+        padding: 0 2px;
+      }
+      .tick.major {
+        height: 40%;
+      }
+      .tick.minor {
+        height: 25%;
+      }
+      .tick.micro {
+        height: 15%;
+      }
+      .tl-event {
+        position: absolute;
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--paper);
+        box-shadow: 0 2px 6px var(--shadow);
+        max-width: 260px;
+        transition: box-shadow 0.25s, transform 0.25s, background 0.25s;
+      }
+      .tl-event.highlight {
+        animation: pulse 1.2s ease-out 1;
+        z-index: 5;
+      }
+      @keyframes pulse {
+        0% {
+          box-shadow: 0 0 0 0 rgba(255, 230, 120, 0.9);
+          background: var(--highlight);
+        }
+        100% {
+          box-shadow: 0 0 0 16px rgba(255, 230, 120, 0);
+        }
+      }
+      .tl-title {
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+      .tl-meta {
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      .tl-desc {
+        font-size: 0.92rem;
+      }
+
+      .cat-Historical {
+        border-left: 4px solid var(--event-historical);
+      }
+      .cat-Holiday {
+        border-left: 4px solid var(--event-holiday);
+      }
+      .cat-Arcane {
+        border-left: 4px solid var(--event-arcane);
+      }
+      .cat-Personal {
+        border-left: 4px solid var(--event-personal);
+      }
+      .dot-Historical {
+        background: var(--event-historical);
+      }
+      .dot-Holiday {
+        background: var(--event-holiday);
+      }
+      .dot-Arcane {
+        background: var(--event-arcane);
+      }
+      .dot-Personal {
+        background: var(--event-personal);
+      }
+
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 20;
+      }
+      .modal {
+        width: min(720px, 92vw);
+        background: var(--paper);
+        color: var(--fg);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: 0 10px 24px var(--shadow);
+        padding: 18px;
+        max-height: 80vh;
+        overflow: auto;
+      }
+      .modal h2 {
+        margin: 0 0 8px;
+      }
+      .modal .close {
+        float: right;
+        cursor: pointer;
+        background: var(--chip-bg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 4px 8px;
+      }
+
+      .embed .top-chrome {
+        display: none !important;
+      }
+      .embed-month .timeline-wrap {
+        display: none !important;
+      }
+      .embed-day .calendar {
+        display: none !important;
+      }
+
+      @media (max-width: 860px) {
+        .title {
+          font-size: 1.05rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="aboutModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal">
+        <button class="close" onclick="UI.closeAbout()">Close</button>
+        <h2>About the Beccin Empire Calendar</h2>
+        <p>
+          Interactive parchment-styled calendar and horizontal timeline for your
+          campaign.
+        </p>
+        <h3>Calendar Systems</h3>
+        <ul>
+          <li>
+            BEC: Primary dating system. Year 1 is the Empire’s founding. Before
+            that are negative years (e.g., 76 BEC is -76).
+          </li>
+          <li>
+            PMA: Offset by 3673 years. \( \text{PMA} = \text{BEC} + 3673 \).
+          </li>
+        </ul>
+        <h3>World Calendar</h3>
+        <ul>
+          <li>12 months, 30 days each (360 days per year).</li>
+          <li>7-day week.</li>
+          <li>
+            Months: Novnus, Ultcicero, Halcyon, Ternus, Caldus, Rifis, Velorin,
+            Suncrest, Ardent, Oathfall, Duskmoor, Nightwane.
+          </li>
+          <li>Weekdays: Pythda, Minda, Ascent, Fortuna, Scribes, Warden, Rest.</li>
+          <li>Luminus moon: 29-day cycle; daily phase shown in each cell.</li>
+        </ul>
+        <h3>Tips</h3>
+        <ul>
+          <li>Filter categories to declutter calendar and timeline.</li>
+          <li>Click an event in a day to jump to it on the timeline.</li>
+          <li>Drag or use controls to scroll/zoom the timeline; collapse if needed.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="moonTip" class="moon-tooltip" role="tooltip" aria-hidden="true">
+      <div class="mt-title">Luminus Phase</div>
+      <div class="mt-sub" id="moonTipWhen"></div>
+      <div id="moonTipText"></div>
+    </div>
+
+    <div class="app" id="app">
+      <header class="top-chrome">
+        <div class="title" onclick="UI.openAbout()">
+          Beccin Empire Almanac & Luminus Ledger
+        </div>
+        <div class="spacer"></div>
+        <div class="controls">
+          <select id="systemSelect" title="Dating System">
+            <option value="bec">BEC (Beccin Empire)</option>
+            <option value="pma">PMA (Post Mortem Arcanum)</option>
+          </select>
+          <button id="themeToggle" title="Toggle Light/Dark">Theme</button>
+          <button id="aboutBtn" title="About">About</button>
+        </div>
+      </header>
+
+      <section class="panel calendar-bar">
+        <div class="month-nav">
+          <button id="prevMonth" title="Previous Month">◀</button>
+          <button id="nextMonth" title="Next Month">▶</button>
+        </div>
+        <div class="month-label" id="monthLabel">Rifis, 76 BEC</div>
+        <div class="spacer"></div>
+        <div class="filters top-chrome" id="categoryFilters"></div>
+      </section>
+
+      <section class="panel calendar" id="calendar">
+        <div class="weekday-row" id="weekdayRow"></div>
+        <div class="grid" id="calendarGrid" aria-live="polite"></div>
+      </section>
+
+      <section class="panel timeline-wrap" id="timelineWrap">
+        <div class="timeline-bar">
+          <div class="tl-controls">
+            <button id="tlLeft" title="Scroll left">⟵</button>
+            <button id="tlRight" title="Scroll right">⟶</button>
+            <button id="tlZoomOut" title="Zoom out timeline">−</button>
+            <button id="tlZoomIn" title="Zoom in timeline">+</button>
+            <button id="tlReset" title="Reset view">Reset</button>
+            <span class="tl-scale" id="tlScaleLabel"></span>
+          </div>
+          <div class="spacer"></div>
+          <div class="timeline-legend top-chrome" id="legend"></div>
+          <div class="spacer"></div>
+          <button id="collapseTimelineBtn" title="Collapse timeline">
+            Collapse ▼
+          </button>
+        </div>
+        <div class="timeline" id="timeline">
+          <div class="timeline-inner" id="timelineInner">
+            <div class="axis"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      // Data
+      const MONTHS = [
+        "Novnus",
+        "Ultcicero",
+        "Halcyon",
+        "Ternus",
+        "Caldus",
+        "Rifis",
+        "Velorin",
+        "Suncrest",
+        "Ardent",
+        "Oathfall",
+        "Duskmoor",
+        "Nightwane",
+      ];
+      const WEEKDAYS = [
+        "Pythda",
+        "Minda",
+        "Ascent",
+        "Fortuna",
+        "Scribes",
+        "Warden",
+        "Rest",
+      ];
+      const DAYS_PER_MONTH = 30;
+      const MONTHS_PER_YEAR = 12;
+      const DAYS_PER_YEAR = DAYS_PER_MONTH * MONTHS_PER_YEAR;
+
+      const LUMINUS_LENGTH = 29;
+      const LUMINUS_PHASES = [
+        "New",
+        "Waxing Crescent",
+        "Waxing Crescent",
+        "First Quarter",
+        "Waxing Gibbous",
+        "Waxing Gibbous",
+        "Waxing Gibbous",
+        "Full",
+        "Full",
+        "Waning Gibbous",
+        "Waning Gibbous",
+        "Waning Gibbous",
+        "Last Quarter",
+        "Waning Crescent",
+        "Waning Crescent",
+        "New",
+        "Waxing Crescent",
+        "Waxing Crescent",
+        "First Quarter",
+        "Waxing Gibbous",
+        "Waxing Gibbous",
+        "Waxing Gibbous",
+        "Full",
+        "Full",
+        "Waning Gibbous",
+        "Waning Gibbous",
+        "Waning Gibbous",
+        "Last Quarter",
+        "Waning Crescent",
+      ];
+      const PHASE_DETAILS = {
+        New: "Luminus is dark to the eye. Omens are whispered; stealth is favored.",
+        "Waxing Crescent":
+          "A slim silver sliver grows. Auspicious for beginnings and travel.",
+        "First Quarter":
+          "Half-lit and rising. Good for oaths and declarations.",
+        "Waxing Gibbous":
+          "Nearly full and bright. Magic strengthens; crops thrive.",
+        Full:
+          "Luminus shines at her peak. Rituals are potent; beasts stir restlessly.",
+        "Waning Gibbous":
+          "Light recedes. Reflection and remembrance guide the wise.",
+        "Last Quarter":
+          "Half shadow claims the disc. Settle debts; end what was begun.",
+        "Waning Crescent":
+          "A fading smile in the sky. Secrets kept; quiet paths safest.",
+      };
+
+      const EVENTS = [
+        {
+          id: "founding",
+          title: "Founding of the Beccin Empire",
+          date: "0001-01-01",
+          category: "Historical",
+          link: "https://example.com/founding",
+          description:
+            "The Beccin Empire is established, marking Year 1 of the BEC.",
+        },
+        {
+          id: "astral-rift",
+          title: "The Astral Rift Seals",
+          date: "-0076-06-12",
+          category: "Arcane",
+          link: "https://example.com/astral-rift",
+          description:
+            "Arcanists of Suncrest seal the wandering rift that plagued the north.",
+        },
+        {
+          id: "dawning-feast",
+          title: "Dawning Feast",
+          date: "-0076-06-21",
+          category: "Holiday",
+          link: "https://example.com/dawning-feast",
+          description:
+            "Midsummer celebration of the first harvest and Luminus’ benevolence.",
+        },
+        {
+          id: "treaty",
+          title: "Treaty of Velorin",
+          date: "-0050-07-03",
+          category: "Historical",
+          link: "https://example.com/treaty",
+          description:
+            "City-states of the eastern reach sign non-aggression and trade accords.",
+        },
+        {
+          id: "oathbinding",
+          title: "Oathbinding",
+          date: "0054-10-10",
+          category: "Personal",
+          link: "https://example.com/oathbinding",
+          description:
+            "Ser Caltrix and Maris bind oaths at the Oathfall basilica.",
+        },
+        {
+          id: "magefall",
+          title: "Magefall Memorial",
+          date: "0360-12-29",
+          category: "Holiday",
+          link: "https://example.com/magefall",
+          description:
+            "A remembrance of the Circle during the last nights of Nightwane.",
+        },
+      ];
+
+      // State
+      const State = {
+        year: -76,
+        monthIndex: 5,
+        day: null,
+        system: "bec",
+        visibleCategories: new Set([
+          "Historical",
+          "Holiday",
+          "Arcane",
+          "Personal",
+        ]),
+        theme: (localStorage.getItem("theme") || "light").toLowerCase(),
+        timelineCollapsed: false,
+      };
+
+      // Elements
+      const els = {
+        monthLabel: document.getElementById("monthLabel"),
+        systemSelect: document.getElementById("systemSelect"),
+        prevMonth: document.getElementById("prevMonth"),
+        nextMonth: document.getElementById("nextMonth"),
+        weekdayRow: document.getElementById("weekdayRow"),
+        calendarGrid: document.getElementById("calendarGrid"),
+        categoryFilters: document.getElementById("categoryFilters"),
+        legend: document.getElementById("legend"),
+        timeline: document.getElementById("timeline"),
+        timelineInner: document.getElementById("timelineInner"),
+        aboutBtn: document.getElementById("aboutBtn"),
+        themeToggle: document.getElementById("themeToggle"),
+        collapseTimelineBtn: document.getElementById("collapseTimelineBtn"),
+        moonTip: document.getElementById("moonTip"),
+        moonTipText: document.getElementById("moonTipText"),
+        moonTipWhen: document.getElementById("moonTipWhen"),
+        tlLeft: document.getElementById("tlLeft"),
+        tlRight: document.getElementById("tlRight"),
+        tlZoomIn: document.getElementById("tlZoomIn"),
+        tlZoomOut: document.getElementById("tlZoomOut"),
+        tlReset: document.getElementById("tlReset"),
+        tlScaleLabel: document.getElementById("tlScaleLabel"),
+      };
+
+      // Theme helpers
+      function getCSS(v) {
+        return getComputedStyle(document.documentElement)
+          .getPropertyValue(v)
+          .trim();
+      }
+      const CATEGORY_COLORS = {
+        Historical: getCSS("--event-historical"),
+        Holiday: getCSS("--event-holiday"),
+        Arcane: getCSS("--event-arcane"),
+        Personal: getCSS("--event-personal"),
+      };
+      function setTheme(theme) {
+        State.theme = theme === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute(
+          "data-theme",
+          State.theme === "dark" ? "dark" : "light"
+        );
+        localStorage.setItem("theme", State.theme);
+      }
+
+      // URL params
+      function applyUrlParams() {
+        const params = new URLSearchParams(location.search);
+        const system = params.get("system");
+        if (system === "pma" || system === "bec") State.system = system;
+
+        const cats = params.get("cats");
+        if (cats) {
+          const set = new Set(
+            cats
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean)
+          );
+          if (set.size) State.visibleCategories = set;
+        }
+
+        const embed = params.get("embed");
+        if (embed === "month") {
+          document.body.classList.add("embed", "embed-month");
+        } else if (embed === "day") {
+          document.body.classList.add("embed", "embed-day");
+        }
+
+        const collapsed = params.get("tl");
+        if (collapsed === "0") State.timelineCollapsed = false;
+        if (collapsed === "1") State.timelineCollapsed = true;
+
+        const y = params.get("year");
+        const m = params.get("month");
+        const d = params.get("day");
+        if (y) {
+          const parsedY = parseInt(y, 10);
+          if (!Number.isNaN(parsedY)) {
+            const becYear = State.system === "pma" ? pmaToBec(parsedY) : parsedY;
+            State.year = clampYear(becYear);
+          }
+        }
+        if (m) {
+          let idx = -1;
+          if (/^\d+$/.test(m)) {
+            const n = Math.max(1, Math.min(12, parseInt(m, 10)));
+            idx = n - 1;
+          } else {
+            const name = m.toLowerCase();
+            idx = MONTHS.findIndex((n) => n.toLowerCase() === name);
+          }
+          if (idx >= 0) State.monthIndex = idx;
+        }
+        const dd = parseInt(d || "", 10);
+        if (!Number.isNaN(dd) && dd >= 1 && dd <= 30) State.day = dd;
+      }
+      function updateUrl() {
+        const params = new URLSearchParams();
+        params.set("system", State.system);
+        const sysYear = State.system === "pma" ? becToPma(State.year) : State.year;
+        params.set("year", String(sysYear));
+        params.set("month", String(State.monthIndex + 1));
+        if (State.day) params.set("day", String(State.day));
+        params.set("tl", State.timelineCollapsed ? "1" : "0");
+        const cats = [...State.visibleCategories];
+        if (cats.length && cats.length < 4) params.set("cats", cats.join(","));
+        history.replaceState(null, "", `?${params.toString()}`);
+      }
+
+      // Conversions and date helpers
+      function clampYear(y) {
+        return Math.max(-2000, Math.min(4000, y));
+      }
+      function becToPma(becYear) {
+        return becYear + 3673;
+      }
+      function pmaToBec(pmaYear) {
+        return pmaYear - 3673;
+      }
+      function formatYearDisplay(becYear, system) {
+        if (system === "pma") return `${becToPma(becYear)} PMA`;
+        if (becYear < 0) return `${-becYear} BEC`;
+        if (becYear === 0) return `0 BEC`;
+        return `${becYear} BEC`;
+      }
+      function formatFullDate(becYear, monthIndex, day, system) {
+        const mName = MONTHS[monthIndex];
+        const yr =
+          system === "pma"
+            ? `${becToPma(becYear)} PMA`
+            : formatYearDisplay(becYear, "bec");
+        return `${mName} ${day}, ${yr}`;
+      }
+      function absDayFromYMD(becYear, monthIndex, day) {
+        const y = parseInt(becYear, 10);
+        const m = parseInt(monthIndex, 10);
+        const d = parseInt(day, 10) - 1;
+        return y * DAYS_PER_YEAR + m * DAYS_PER_MONTH + d;
+      }
+      function weekdayFromAbs(absDay) {
+        return ((absDay % 7) + 7) % 7;
+      }
+      function luminusPhase(absDay) {
+        const i = ((absDay % LUMINUS_LENGTH) + LUMINUS_LENGTH) % LUMINUS_LENGTH;
+        const name = LUMINUS_PHASES[i] || "New";
+        let cls = "new";
+        if (name.includes("Full")) cls = "full";
+        else if (name.includes("Waxing")) cls = "waxing";
+        else if (name.includes("Waning")) cls = "waning";
+        else if (name.includes("Quarter"))
+          cls = name.startsWith("First") ? "waxing" : "waning";
+        return { index: i, name, cls };
+      }
+      function parseEventDateBEC(dateStr) {
+        const m =
+          /^(-?\d{1,6})-(\d{2})-(\d{2})$/.exec(String(dateStr).trim());
+        if (!m) return { year: 0, monthIndex: 0, day: 1 };
+        return {
+          year: parseInt(m[1], 10),
+          monthIndex: parseInt(m[2], 10) - 1,
+          day: parseInt(m[3], 10),
+        };
+      }
+      function escapeHtml(s) {
+        return String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      // Calendar rendering
+      function renderWeekdays() {
+        els.weekdayRow.innerHTML = "";
+        WEEKDAYS.forEach((wd) => {
+          const div = document.createElement("div");
+          div.textContent = wd;
+          els.weekdayRow.appendChild(div);
+        });
+      }
+      function renderCategoryControls() {
+        const categories = [...new Set(EVENTS.map((e) => e.category))].sort();
+        els.categoryFilters.innerHTML = "";
+        categories.forEach((cat) => {
+          const chip = document.createElement("label");
+          chip.className = "chip";
+          const input = document.createElement("input");
+          input.type = "checkbox";
+          input.checked = State.visibleCategories.has(cat);
+          input.addEventListener("change", () => {
+            if (input.checked) State.visibleCategories.add(cat);
+            else State.visibleCategories.delete(cat);
+            renderCalendar();
+            renderTimeline();
+            updateUrl();
+          });
+          chip.appendChild(input);
+          const sw = document.createElement("span");
+          sw.className = "legend-swatch";
+          sw.style.width = "12px";
+          sw.style.height = "12px";
+          sw.style.border = "1px solid var(--line)";
+          sw.style.borderRadius = "3px";
+          sw.style.background = CATEGORY_COLORS[cat] || "gray";
+          chip.appendChild(sw);
+          chip.appendChild(document.createTextNode(" " + cat));
+          els.categoryFilters.appendChild(chip);
+        });
+
+        els.legend.innerHTML = "";
+        categories.forEach((cat) => {
+          const item = document.createElement("div");
+          item.style.display = "inline-flex";
+          item.style.alignItems = "center";
+          item.style.gap = "6px";
+          const sw = document.createElement("span");
+          sw.className = "legend-swatch";
+          sw.style.background = CATEGORY_COLORS[cat] || "gray";
+          const label = document.createElement("span");
+          label.textContent = cat;
+          item.appendChild(sw);
+          item.appendChild(label);
+          els.legend.appendChild(item);
+        });
+      }
+      function renderCalendar() {
+        const y = State.year;
+        const m = State.monthIndex;
+        const labelYear =
+          State.system === "pma"
+            ? `${becToPma(y)} PMA`
+            : formatYearDisplay(y, "bec");
+        els.monthLabel.textContent = `${MONTHS[m]}, ${labelYear}`;
+
+        els.calendarGrid.innerHTML = "";
+
+        const firstAbs = absDayFromYMD(y, m, 1);
+        const firstWeekday = weekdayFromAbs(firstAbs);
+        const totalSlots = firstWeekday + DAYS_PER_MONTH;
+        const rows = Math.ceil(totalSlots / 7);
+        els.calendarGrid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+
+        for (let i = 0; i < firstWeekday; i++) {
+          const empty = document.createElement("div");
+          empty.className = "day";
+          empty.style.visibility = "hidden";
+          els.calendarGrid.appendChild(empty);
+        }
+
+        const visibleCats = State.visibleCategories;
+        for (let d = 1; d <= DAYS_PER_MONTH; d++) {
+          const cell = document.createElement("div");
+          cell.className = "day";
+
+          const num = document.createElement("div");
+          num.className = "day-num";
+          num.textContent = d;
+          cell.appendChild(num);
+
+          // Moon
+          const abs = absDayFromYMD(y, m, d);
+          const phase = luminusPhase(abs);
+          const moon = document.createElement("div");
+          moon.className = `moon ${phase.cls}`;
+          moon.title = `Luminus: ${phase.name}`;
+          moon.addEventListener("mouseenter", (e) =>
+            showMoonTip(e, y, m, d, phase)
+          );
+          moon.addEventListener("mousemove", (e) =>
+            moveMoonTip(e.clientX, e.clientY)
+          );
+          moon.addEventListener("mouseleave", hideMoonTip);
+          moon.addEventListener("click", (e) => {
+            e.stopPropagation();
+            showMoonTip(e, y, m, d, phase, true);
+          });
+          cell.appendChild(moon);
+
+          // Events
+          const events = EVENTS.filter((ev) => {
+            const e = parseEventDateBEC(ev.date);
+            return (
+              e.year === y &&
+              e.monthIndex === m &&
+              e.day === d &&
+              visibleCats.has(ev.category)
+            );
+          });
+
+          if (events.length) {
+            const list = document.createElement("div");
+            list.className = "event-list";
+            events.forEach((ev) => {
+              const pill = document.createElement("div");
+              pill.className = "event-pill";
+              pill.title = `${ev.title} (${ev.category})`;
+              const dot = document.createElement("span");
+              dot.className = `event-dot dot-${ev.category}`;
+              pill.appendChild(dot);
+              const t = document.createElement("span");
+              t.textContent = ev.title;
+              pill.appendChild(t);
+              pill.addEventListener("click", (e) => {
+                e.stopPropagation();
+                ensureTimelineExpanded();
+                setTimeout(() => jumpToTimelineEvent(ev.id), 10);
+              });
+              list.appendChild(pill);
+            });
+            cell.appendChild(list);
+
+            cell.style.cursor = "pointer";
+            cell.addEventListener("click", () => {
+              ensureTimelineExpanded();
+              setTimeout(() => jumpToTimelineEvent(events[0].id), 10);
+            });
+          }
+
+          els.calendarGrid.appendChild(cell);
+        }
+      }
+
+      // Moon tooltip behavior
+      let moonTipPinned = false;
+      let moonTipHideTimer = null;
+
+      function showMoonTip(e, year, monthIdx, day, phase, pin = false) {
+        const whenStr = formatFullDate(year, monthIdx, day, State.system);
+        els.moonTipWhen.textContent = whenStr;
+        els.moonTipText.textContent =
+          PHASE_DETAILS[phase.name] ||
+          `Phase: ${phase.name}. Luminus waxes and wanes over ${LUMINUS_LENGTH} days.`;
+
+        moveMoonTip(e.clientX, e.clientY);
+        els.moonTip.style.display = "block";
+        els.moonTip.setAttribute("aria-hidden", "false");
+
+        if (pin) {
+          moonTipPinned = true;
+          if (moonTipHideTimer) clearTimeout(moonTipHideTimer);
+          moonTipHideTimer = setTimeout(() => {
+            moonTipPinned = false;
+            hideMoonTip();
+          }, 2500);
+        }
+      }
+      function moveMoonTip(clientX, clientY) {
+        const tip = els.moonTip;
+        if (tip.style.display !== "block") return;
+        const pad = 12;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const rect = tip.getBoundingClientRect();
+        let left = clientX + pad;
+        let top = clientY + pad;
+        if (left + rect.width > vw - 8) left = clientX - rect.width - pad;
+        if (top + rect.height > vh - 8) top = clientY - rect.height - pad;
+        tip.style.left = `${left}px`;
+        tip.style.top = `${top}px`;
+      }
+      function hideMoonTip() {
+        if (moonTipPinned) return;
+        els.moonTip.style.display = "none";
+        els.moonTip.setAttribute("aria-hidden", "true");
+      }
+      window.addEventListener("click", () => {
+        moonTipPinned = false;
+        hideMoonTip();
+      });
+
+      // Timeline
+      const TL = {
+        pxPerYear: 160,
+        verticalLanes: 6,
+        laneGap: 8,
+        laneHeight: 86,
+        leftPad: 120,
+        rightPad: 120,
+        startYear: -200,
+        endYear: 400,
+        minPxPerYear: 40,
+        maxPxPerYear: 400,
+      };
+      function computeTimelineBounds() {
+        let minY = Infinity;
+        let maxY = -Infinity;
+        EVENTS.forEach((ev) => {
+          const { year } = parseEventDateBEC(ev.date);
+          minY = Math.min(minY, year);
+          maxY = Math.max(maxY, year);
+        });
+        if (!Number.isFinite(minY)) {
+          minY = -100;
+          maxY = 100;
+        }
+        TL.startYear = Math.min(-200, minY - 20);
+        TL.endYear = Math.max(400, maxY + 20);
+      }
+      function xForYear(y) {
+        return TL.leftPad + (y - TL.startYear) * TL.pxPerYear;
+      }
+      function xForDate(y, m, d) {
+        const yearFrac = (m * DAYS_PER_MONTH + (d - 1)) / DAYS_PER_YEAR;
+        return TL.leftPad + (y - TL.startYear + yearFrac) * TL.pxPerYear;
+      }
+
+      function renderTimeline() {
+        const inner = els.timelineInner;
+        inner.innerHTML = '<div class="axis"></div>';
+
+        computeTimelineBounds();
+
+        const spanYears = TL.endYear - TL.startYear + 1;
+        const totalWidth = TL.leftPad + spanYears * TL.pxPerYear + TL.rightPad;
+        inner.style.width = totalWidth + "px";
+
+        // Ticks
+        for (let y = TL.startYear; y <= TL.endYear; y++) {
+          const x = xForYear(y);
+
+          const yearTick = document.createElement("div");
+          yearTick.className = "tick micro";
+          yearTick.style.left = x + "px";
+          yearTick.style.height = "22%";
+          inner.appendChild(yearTick);
+
+          if (y % 10 === 0) {
+            const tick = document.createElement("div");
+            tick.className = "tick minor";
+            tick.style.left = x + "px";
+            inner.appendChild(tick);
+
+            const lab = document.createElement("div");
+            lab.className = "tick-label";
+            lab.style.left = x + "px";
+            lab.textContent = formatYearDisplay(y, State.system);
+            inner.appendChild(lab);
+          }
+          if (y % 100 === 0) {
+            const tick = document.createElement("div");
+            tick.className = "tick major";
+            tick.style.left = x + "px";
+            tick.style.width = "2px";
+            inner.appendChild(tick);
+
+            const lab = document.createElement("div");
+            lab.className = "tick-label";
+            lab.style.left = x + "px";
+            lab.style.fontWeight = "700";
+            lab.textContent = "Century " + formatYearDisplay(y, State.system);
+            inner.appendChild(lab);
+          }
+        }
+
+        const visibleCats = State.visibleCategories;
+        const lanes = Array.from({ length: TL.verticalLanes }, () => []);
+
+        EVENTS.forEach((ev) => {
+          if (!visibleCats.has(ev.category)) return;
+          const { year, monthIndex, day } = parseEventDateBEC(ev.date);
+          const x = xForDate(year, monthIndex, day);
+
+          const minDX = 200;
+          let laneIdx = 0;
+          for (; laneIdx < TL.verticalLanes; laneIdx++) {
+            const lane = lanes[laneIdx];
+            const collide = lane.some((it) => Math.abs(it.x - x) < minDX);
+            if (!collide) break;
+          }
+          if (laneIdx >= TL.verticalLanes) laneIdx = TL.verticalLanes - 1;
+          lanes[laneIdx].push({ x });
+
+          const axisY = els.timeline.clientHeight / 2;
+          const stack = TL.laneHeight + TL.laneGap;
+          const above = laneIdx % 2 === 0;
+          const bandIndex = Math.floor(laneIdx / 2);
+          const yBase = above ? axisY - stack * (bandIndex + 1) : axisY + stack * bandIndex;
+
+          const box = document.createElement("div");
+          box.className = `tl-event cat-${ev.category}`;
+          box.style.left = Math.round(x - 8) + "px";
+          box.style.top = Math.round(yBase - TL.laneHeight / 2) + "px";
+          box.id = "ev-" + ev.id;
+
+          box.innerHTML = `
+            <div class="tl-title">${escapeHtml(ev.title)}</div>
+            <div class="tl-meta">${escapeHtml(
+              formatFullDate(year, monthIndex, day, State.system)
+            )} · ${escapeHtml(ev.category)}</div>
+            <div class="tl-desc">${escapeHtml(ev.description)}</div>
+            <div><a href="${ev.link}" target="_blank" rel="noopener">More</a></div>
+          `;
+          inner.appendChild(box);
+        });
+
+        clampTimelinePosition();
+        updateScaleLabel();
+      }
+
+      // Timeline interactions
+      function getInnerTx() {
+        const style = getComputedStyle(els.timelineInner);
+        const tr = style.transform;
+        if (tr && tr !== "none") {
+          const m = tr.match(/matrix\(([^)]+)\)/);
+          if (m) {
+            const parts = m[1].split(",").map((v) => parseFloat(v.trim()));
+            if (parts.length >= 6) return parts[4];
+          }
+        }
+        return 0;
+      }
+      function clampTimelinePosition() {
+        const minX = Math.min(
+          0,
+          els.timeline.clientWidth - els.timelineInner.offsetWidth
+        );
+        const maxX = 0;
+        const tx = getInnerTx();
+        const clamped = Math.max(minX, Math.min(maxX, tx));
+        els.timelineInner.style.transform = `translateX(${clamped}px)`;
+      }
+      function smoothPanToCenterX(targetContentX) {
+        const wrapRect = els.timeline.getBoundingClientRect();
+        const innerWidth = els.timelineInner.offsetWidth;
+        const minX = Math.min(0, wrapRect.width - innerWidth);
+        const maxX = 0;
+
+        const viewportCenter = wrapRect.width / 2;
+        const currentTx = getInnerTx();
+        const targetTx = currentTx + (viewportCenter - targetContentX);
+        const clamped = Math.max(minX, Math.min(maxX, targetTx));
+        els.timelineInner.style.transition = "transform 350ms ease-out";
+        els.timelineInner.style.transform = `translateX(${clamped}px)`;
+        setTimeout(() => {
+          els.timelineInner.style.transition = "";
+        }, 360);
+      }
+      function jumpToTimelineEvent(id) {
+        const el = document.getElementById("ev-" + id);
+        if (!el) return;
+
+        const innerRect = els.timelineInner.getBoundingClientRect();
+        const evRect = el.getBoundingClientRect();
+        const targetCenterX = evRect.left - innerRect.left + evRect.width / 2;
+        smoothPanToCenterX(targetCenterX);
+
+        el.classList.remove("highlight");
+        void el.offsetWidth;
+        el.classList.add("highlight");
+      }
+      function initDragScroll() {
+        let isDown = false;
+        let startX = 0;
+        let startTx = 0;
+
+        function startDrag(clientX) {
+          isDown = true;
+          els.timelineInner.classList.add("dragging");
+          startX = clientX;
+          startTx = getInnerTx();
+        }
+        function moveDrag(clientX) {
+          if (!isDown) return;
+          const dx = clientX - startX;
+          const target = startTx + dx;
+          const minX = Math.min(
+            0,
+            els.timeline.clientWidth - els.timelineInner.offsetWidth
+          );
+          const maxX = 0;
+          const clamped = Math.max(minX, Math.min(maxX, target));
+          els.timelineInner.style.transform = `translateX(${clamped}px)`;
+        }
+        function endDrag() {
+          if (!isDown) return;
+          isDown = false;
+          els.timelineInner.classList.remove("dragging");
+          clampTimelinePosition();
+        }
+
+        els.timeline.addEventListener("mousedown", (e) => {
+          startDrag(e.clientX);
+          e.preventDefault();
+        });
+        window.addEventListener("mousemove", (e) => moveDrag(e.clientX));
+        window.addEventListener("mouseup", endDrag);
+
+        els.timeline.addEventListener(
+          "touchstart",
+          (e) => {
+            if (!e.touches.length) return;
+            startDrag(e.touches[0].clientX);
+          },
+          { passive: true }
+        );
+        els.timeline.addEventListener(
+          "touchmove",
+          (e) => {
+            if (!e.touches.length) return;
+            moveDrag(e.touches[0].clientX);
+          },
+          { passive: true }
+        );
+        window.addEventListener("touchend", endDrag);
+        window.addEventListener("resize", () => {
+          // Re-layout after resize
+          renderTimeline();
+        });
+      }
+
+      // Collapse / expand timeline
+      function ensureTimelineExpanded() {
+        if (State.timelineCollapsed) {
+          toggleTimelineCollapse();
+        }
+      }
+      function toggleTimelineCollapse() {
+        State.timelineCollapsed = !State.timelineCollapsed;
+        if (State.timelineCollapsed) {
+          els.timeline.classList.add("collapsed");
+          els.collapseTimelineBtn.textContent = "Expand ▲";
+          els.collapseTimelineBtn.title = "Expand timeline";
+        } else {
+          els.timeline.classList.remove("collapsed");
+          els.collapseTimelineBtn.textContent = "Collapse ▼";
+          els.collapseTimelineBtn.title = "Collapse timeline";
+          // After expand, re-render and clamp to ensure correct sizes
+          setTimeout(() => {
+            renderTimeline();
+          }, 10);
+        }
+        updateUrl();
+      }
+
+      // -----------------------
+      // System and modal
+      // -----------------------
+      const UI = {
+        openAbout() {
+          document.getElementById("aboutModal").style.display = "flex";
+        },
+        closeAbout() {
+          document.getElementById("aboutModal").style.display = "none";
+        },
+      };
+      window.UI = UI;
+      document.getElementById("aboutModal").addEventListener("click", (e) => {
+        if (e.target.id === "aboutModal") UI.closeAbout();
+      });
+
+      function onSystemChange() {
+        renderCalendar();
+        renderTimeline();
+        updateUrl();
+      }
+
+      // -----------------------
+      // Init
+      // -----------------------
+      function init() {
+        setTheme(State.theme);
+        applyUrlParams();
+
+        // Controls
+        els.systemSelect.value = State.system;
+        els.systemSelect.addEventListener("change", (e) => {
+          State.system = e.target.value;
+          onSystemChange();
+        });
+        document
+          .getElementById("aboutBtn")
+          .addEventListener("click", UI.openAbout);
+        els.themeToggle.addEventListener("click", () => {
+          setTheme(State.theme === "dark" ? "light" : "dark");
+        });
+        document
+          .getElementById("prevMonth")
+          .addEventListener("click", () => {
+            State.monthIndex--;
+            if (State.monthIndex < 0) {
+              State.monthIndex = 11;
+              State.year--;
+            }
+            renderCalendar();
+            updateUrl();
+          });
+        document
+          .getElementById("nextMonth")
+          .addEventListener("click", () => {
+            State.monthIndex++;
+            if (State.monthIndex > 11) {
+              State.monthIndex = 0;
+              State.year++;
+            }
+            renderCalendar();
+            updateUrl();
+          });
+        els.collapseTimelineBtn.addEventListener("click", toggleTimelineCollapse);
+
+        // Initial render
+        renderWeekdays();
+        renderCategoryControls();
+        renderCalendar();
+        renderTimeline();
+        initDragScroll();
+
+        // Set initial collapse state from URL
+        if (State.timelineCollapsed) {
+          els.timeline.classList.add("collapsed");
+          els.collapseTimelineBtn.textContent = "Expand ▲";
+          els.collapseTimelineBtn.title = "Expand timeline";
+        }
+
+        // If deep link included a specific day with event, jump to it
+        if (State.day != null) {
+          const ev = EVENTS.find((e) => {
+            const d = parseEventDateBEC(e.date);
+            return (
+              d.year === State.year &&
+              d.monthIndex === State.monthIndex &&
+              d.day === State.day
+            );
+          });
+          if (ev) {
+            ensureTimelineExpanded();
+            setTimeout(() => jumpToTimelineEvent(ev.id), 350);
+          }
+        }
+
+        updateUrl();
+      }
+      window.addEventListener("load", init);
+    </script>
+  </body>
+</html>
