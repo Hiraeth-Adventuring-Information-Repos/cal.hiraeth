@@ -58,21 +58,34 @@
         <button id="prev-month" class="btn" type="button" title="Previous month">◀</button>
         <button id="next-month" class="btn" type="button" title="Next month">▶</button>
       </div>
-      <h2 id="month-label" class="month-label">Month Year</h2>
+      <div class="month-label-wrap">
+        <h2 id="month-label" class="month-label">Month Year</h2>
+        <button
+          id="search-toggle"
+          class="btn search-toggle"
+          type="button"
+          aria-label="Open event search and filters"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="search-dropdown"
+          title="Search events and filters"
+        >
+          &#128269;
+        </button>
+        <div id="search-dropdown" class="search-dropdown" aria-label="Event search and filters" hidden>
+          <label class="search-wrap" for="event-search">
+            <span>Search Events</span>
+            <input id="event-search" type="search" placeholder="Title, description, category, or date">
+          </label>
+          <div id="category-filters" class="category-filters" aria-label="Event category filters"></div>
+        </div>
+      </div>
       <div class="jump-controls top-chrome">
         <button id="jump-world-today" class="btn" type="button" title="Jump to current in-world date">Current Day</button>
         <select id="event-jump-select" title="Jump to event">
           <option value="">Jump to event</option>
         </select>
       </div>
-    </section>
-
-    <section class="panel utility-bar top-chrome">
-      <label class="search-wrap" for="event-search">
-        <span>Search Events</span>
-        <input id="event-search" type="search" placeholder="Title, description, category, or date">
-      </label>
-      <div id="category-filters" class="category-filters" aria-label="Event category filters"></div>
     </section>
 
     <main class="content-grid">

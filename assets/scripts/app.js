@@ -100,6 +100,7 @@
     categoryColors: new Map(),
     visibleCategories: new Set(),
     searchTerm: "",
+    searchMenuOpen: false,
     embedMode: "",
     routeCats: null,
   };
@@ -166,6 +167,8 @@
     els.prevMonth = document.getElementById("prev-month");
     els.nextMonth = document.getElementById("next-month");
     els.monthLabel = document.getElementById("month-label");
+    els.searchToggle = document.getElementById("search-toggle");
+    els.searchDropdown = document.getElementById("search-dropdown");
     els.jumpWorldToday = document.getElementById("jump-world-today");
     els.eventJumpSelect = document.getElementById("event-jump-select");
 
@@ -189,6 +192,7 @@
   function setupStaticUi() {
     els.systemSelect.value = state.system;
     els.searchInput.value = state.searchTerm;
+    syncSearchMenuA11y();
 
     els.dayNames.innerHTML = "";
     WEEKDAYS.forEach((dayName, index) => {
@@ -235,6 +239,16 @@
       renderAll();
     });
 
+    els.searchToggle.addEventListener("click", () => {
+      toggleSearchMenu();
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!state.searchMenuOpen) return;
+      if (els.searchDropdown.contains(event.target) || els.searchToggle.contains(event.target)) return;
+      closeSearchMenu();
+    });
+
     els.jumpWorldToday.addEventListener("click", () => {
       state.year = WORLD_TODAY.year;
       state.monthIndex = WORLD_TODAY.month - 1;
@@ -263,10 +277,38 @@
 
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
+        if (state.searchMenuOpen) closeSearchMenu({ returnFocus: true });
         closeAbout();
         hideMoonTooltip();
       }
     });
+  }
+
+  function syncSearchMenuA11y() {
+    const expanded = state.searchMenuOpen;
+    els.searchToggle.setAttribute("aria-expanded", String(expanded));
+    els.searchDropdown.hidden = !expanded;
+    els.searchDropdown.classList.toggle("open", expanded);
+  }
+
+  function openSearchMenu() {
+    state.searchMenuOpen = true;
+    syncSearchMenuA11y();
+    els.searchInput.focus();
+  }
+
+  function closeSearchMenu({ returnFocus = false } = {}) {
+    state.searchMenuOpen = false;
+    syncSearchMenuA11y();
+    if (returnFocus) els.searchToggle.focus();
+  }
+
+  function toggleSearchMenu() {
+    if (state.searchMenuOpen) {
+      closeSearchMenu();
+      return;
+    }
+    openSearchMenu();
   }
 
   async function loadManifest() {
