@@ -16,9 +16,9 @@
   const WEEKDAYS = ["Pythda", "Minda", "Voida", "Ethearda", "Nyda", "Thalsda", "Luda", "Tanzda", "Hestda", "Bethda"];
   const DAYS_PER_MONTH = 30;
   const DAYS_PER_YEAR = 360;
-  const PMA_OFFSET = 3673;
+  const PMA_OFFSET = 4420;
   const STORAGE_KEY = "hiraethCalendarPrefsV3";
-  const WORLD_TODAY = { year: 76, month: 3, day: 21 };
+  const CURRENT_YEAR = 80;
 
   const FALLBACK_EVENTS = [
     {
@@ -61,10 +61,10 @@
   const state = {
     system: "bec",
     theme: "light",
-    year: WORLD_TODAY.year,
-    monthIndex: WORLD_TODAY.month - 1,
-    day: WORLD_TODAY.day,
-    selectedDay: WORLD_TODAY.day,
+    year: CURRENT_YEAR,
+    monthIndex: 0,
+    day: 1,
+    selectedDay: 1,
     calendarSlug: "",
     calendarName: "The Chronicles of Hiraeth",
     calendarTheme: null,
@@ -91,13 +91,13 @@
 
     state.theme = route.theme || prefs.theme || "light";
     state.system = route.system || prefs.system || "bec";
-    state.year = Number.isFinite(route.year) ? route.year : Number.isFinite(prefs.year) ? prefs.year : WORLD_TODAY.year;
+    state.year = Number.isFinite(route.year) ? route.year : Number.isFinite(prefs.year) ? prefs.year : CURRENT_YEAR;
     state.monthIndex = Number.isFinite(route.monthIndex)
       ? route.monthIndex
       : Number.isFinite(prefs.monthIndex)
         ? prefs.monthIndex
-        : WORLD_TODAY.month - 1;
-    state.day = Number.isFinite(route.day) ? route.day : Number.isFinite(prefs.day) ? prefs.day : WORLD_TODAY.day;
+        : 0;
+    state.day = Number.isFinite(route.day) ? route.day : Number.isFinite(prefs.day) ? prefs.day : 1;
     state.selectedDay = state.day;
     state.searchTerm = route.search || prefs.searchTerm || "";
     state.embedMode = route.embed || "";
@@ -223,10 +223,7 @@
     });
 
     els.jumpWorldToday.addEventListener("click", () => {
-      state.year = WORLD_TODAY.year;
-      state.monthIndex = WORLD_TODAY.month - 1;
-      state.day = WORLD_TODAY.day;
-      state.selectedDay = WORLD_TODAY.day;
+      state.year = CURRENT_YEAR;
       renderAll();
     });
 
@@ -544,8 +541,7 @@
 
   function renderMonthLabel() {
     const monthNumber = state.monthIndex + 1;
-    const displayYear = state.system === "pma" ? state.year + PMA_OFFSET : state.year;
-    els.monthLabel.textContent = `${MONTHS[state.monthIndex]} (${monthNumber}/12) ${displayYear} ${state.system.toUpperCase()}`;
+    els.monthLabel.textContent = `${MONTHS[state.monthIndex]} (${monthNumber}/12) ${yearLabel(state.year)}`;
     els.systemSelect.value = state.system;
   }
 
@@ -614,9 +610,6 @@
       cell.className = "day-cell";
       cell.tabIndex = 0;
 
-      if (state.year === WORLD_TODAY.year && state.monthIndex === WORLD_TODAY.month - 1 && day === WORLD_TODAY.day) {
-        cell.classList.add("today");
-      }
       if (day === state.selectedDay) {
         cell.classList.add("selected");
       }
@@ -852,9 +845,13 @@
     return ((value % mod) + mod) % mod;
   }
 
+  function yearLabel(year) {
+    if (state.system === "pma") return `≈${year + PMA_OFFSET} PMA`;
+    return year < 0 ? `${-year} BBEC` : `${year} BEC`;
+  }
+
   function displayDate(year, monthIndex, day) {
-    const displayYear = state.system === "pma" ? year + PMA_OFFSET : year;
-    return `${MONTHS[monthIndex]} ${day}, ${displayYear} ${state.system.toUpperCase()}`;
+    return `${MONTHS[monthIndex]} ${day}, ${yearLabel(year)}`;
   }
 
   function applyTheme() {
