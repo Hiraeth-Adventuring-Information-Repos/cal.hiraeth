@@ -105,6 +105,26 @@
           <p id="day-details-meta" class="day-meta"></p>
           <div id="day-details-events"></div>
         </section>
+        <section class="panel planner" aria-labelledby="planner-title">
+          <h3 id="planner-title">Session planner</h3>
+          <form id="travel">
+            <label>Month<select name="month"></select></label>
+            <label>Day<input name="day" type="number" min="1" max="30" required></label>
+            <label><span id="year-era">BEC</span><input name="year" type="number" min="-999999" max="999999" required></label>
+            <button class="btn">Go</button>
+          </form>
+          <div class="steps">
+            <button class="btn" data-step="-10">−10</button>
+            <button class="btn" data-step="-1">−1</button>
+            <span>days</span>
+            <button class="btn" data-step="1">+1</button>
+            <button class="btn" data-step="10">+10</button>
+          </div>
+          <button class="btn" id="anchor-date">Mark start date</button>
+          <output id="elapsed" aria-live="polite"></output>
+          <strong>Upcoming moons · Delphi time</strong>
+          <div id="moon-dates"></div>
+        </section>
       </aside>
     </main>
 

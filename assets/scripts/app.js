@@ -106,6 +106,7 @@
     applyTheme();
     applyEmbedMode();
     setupStaticUi();
+    setupPlanner();
 
     await loadManifest();
 
@@ -183,8 +184,7 @@
         state.monthIndex = 11;
         state.year -= 1;
       }
-      state.selectedDay = 1;
-      renderAll();
+      selectDay(1);
     });
 
     els.nextMonth.addEventListener("click", () => {
@@ -193,8 +193,7 @@
         state.monthIndex = 0;
         state.year += 1;
       }
-      state.selectedDay = 1;
-      renderAll();
+      selectDay(1);
     });
 
     els.systemSelect.addEventListener("change", () => {
@@ -313,8 +312,7 @@
 
     els.calendarSelect.addEventListener("change", async () => {
       await loadCalendar(els.calendarSelect.value);
-      state.selectedDay = 1;
-      renderAll();
+      selectDay(1);
     });
   }
 
@@ -447,6 +445,78 @@
     // Global UX colors now come only from the site light/dark theme tokens in CSS.
   }
 
+  const travel = document.getElementById("travel");
+  let startDate = null;
+
+  function dateAt(index) {
+    const withinYear = positiveMod(index, DAYS_PER_YEAR);
+    return {
+      year: Math.floor(index / DAYS_PER_YEAR),
+      monthIndex: Math.floor(withinYear / DAYS_PER_MONTH),
+      day: withinYear % DAYS_PER_MONTH + 1,
+    };
+  }
+
+  function selectedIndex() {
+    return absDay(state.year, state.monthIndex, state.selectedDay);
+  }
+
+  function setupPlanner() {
+    MONTHS.forEach((name, i) => travel.elements.month.add(new Option(name, i)));
+    travel.onsubmit = (event) => {
+      event.preventDefault();
+      selectDate({
+        year: travel.elements.year.valueAsNumber - (state.system === "pma" ? PMA_OFFSET : 0),
+        monthIndex: Number(travel.elements.month.value),
+        day: travel.elements.day.valueAsNumber,
+      });
+    };
+    document.querySelectorAll("[data-step]").forEach((button) => {
+      button.onclick = () => selectDate(dateAt(selectedIndex() + Number(button.dataset.step)));
+    });
+    document.getElementById("anchor-date").onclick = () => {
+      startDate = startDate === null ? selectedIndex() : null;
+      renderPlanner();
+    };
+  }
+
+  function renderPlanner() {
+    const today = selectedIndex();
+    travel.elements.month.value = state.monthIndex;
+    travel.elements.day.value = state.selectedDay;
+    travel.elements.year.value = state.year + (state.system === "pma" ? PMA_OFFSET : 0);
+    document.getElementById("year-era").textContent = state.system.toUpperCase();
+    document.getElementById("anchor-date").textContent = startDate === null ? "Mark start date" : "Clear start date";
+    const elapsed = document.getElementById("elapsed");
+    elapsed.textContent = "";
+    if (startDate !== null) {
+      const start = dateAt(startDate);
+      const days = Math.abs(today - startDate);
+      const label = displayDate(start.year, start.monthIndex, start.day);
+      elapsed.textContent = days === 0 ? "Start · " + label :
+        `${days} day${days === 1 ? "" : "s"} ${today < startDate ? "before" : "after"} ${label}`;
+    }
+
+    // Start at tomorrow's midnight so a jump always advances the date.
+    const tomorrow = today + 1;
+    const age = tomorrow - absDay(80, 0, 1);
+    const moons = document.getElementById("moon-dates");
+    moons.replaceChildren();
+    const events = [0, 0.5].map(fraction => ({
+      name: fraction ? "Full" : "New",
+      time: tomorrow + positiveMod(fraction * LORON_PERIOD - age, LORON_PERIOD),
+    }));
+    for (const { name, time } of events.sort((a, b) => a.time - b.time)) {
+      const date = dateAt(Math.floor(time));
+      const hour = String((time - Math.floor(time)) * 24).padStart(2, "0");
+      const button = document.createElement("button");
+      button.className = "btn";
+      button.textContent = `${name} · ${displayDate(date.year, date.monthIndex, date.day)} · ${hour}:00`;
+      button.onclick = () => selectDate(date);
+      moons.appendChild(button);
+    }
+  }
+
   function renderAll() {
     clampDateState();
     applyCalendarTheme();
@@ -456,6 +526,7 @@
     renderCalendar();
     renderUpcoming();
     renderDayDetails();
+    renderPlanner();
 
     if (state.embedMode === "day") {
       renderDayEmbed();
@@ -474,7 +545,7 @@
   function renderMonthLabel() {
     const monthNumber = state.monthIndex + 1;
     const displayYear = state.system === "pma" ? state.year + PMA_OFFSET : state.year;
-    els.monthLabel.textContent = `${MONTHS[state.monthIndex]} (${monthNumber}/12) ${Math.abs(displayYear)} ${state.system.toUpperCase()}`;
+    els.monthLabel.textContent = `${MONTHS[state.monthIndex]} (${monthNumber}/12) ${displayYear} ${state.system.toUpperCase()}`;
     els.systemSelect.value = state.system;
   }
 
@@ -635,7 +706,7 @@
       button.innerHTML = `<strong>${escapeHtml(eventItem.title)}</strong><div class="upcoming-date">${escapeHtml(
         `${MONTHS[eventItem.monthIndex]} ${eventItem.day} · ${eventItem.category}`
       )}</div>`;
-      button.addEventListener("click", () => selectEvent(eventItem));
+      button.addEventListener("click", () => selectDate(eventItem));
       row.appendChild(button);
       els.upcomingList.appendChild(row);
     });
@@ -649,7 +720,7 @@
       .sort((a, b) => a.title.localeCompare(b.title));
 
     els.dayDetailsTitle.textContent = `${MONTHS[state.monthIndex]} ${day}`;
-    els.dayDetailsMeta.textContent = `${weekdayName(state.year, state.monthIndex, day)} · Loron: ${phase.name} (${Math.round(phase.lit * 100)}% lit)`;
+    els.dayDetailsMeta.textContent = `${weekdayName(state.year, state.monthIndex, day)} · Loron at noon: ${phase.name} (${Math.round(phase.lit * 100)}% lit)`;
 
     els.dayDetailsEvents.innerHTML = "";
     if (!events.length) {
@@ -708,7 +779,7 @@
     renderAll();
   }
 
-  function selectEvent(eventItem) {
+  function selectDate(eventItem) {
     state.year = eventItem.year;
     state.monthIndex = eventItem.monthIndex;
     state.day = eventItem.day;
@@ -783,7 +854,7 @@
 
   function displayDate(year, monthIndex, day) {
     const displayYear = state.system === "pma" ? year + PMA_OFFSET : year;
-    return `${MONTHS[monthIndex]} ${day}, ${Math.abs(displayYear)} ${state.system.toUpperCase()}`;
+    return `${MONTHS[monthIndex]} ${day}, ${displayYear} ${state.system.toUpperCase()}`;
   }
 
   function applyTheme() {

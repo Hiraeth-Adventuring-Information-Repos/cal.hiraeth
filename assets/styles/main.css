@@ -110,6 +110,7 @@ button {
 }
 
 select,
+input[type="number"],
 input[type="search"] {
   padding: 6px 8px;
   border-radius: 2px;
@@ -533,3 +534,18 @@ input:focus-visible,
     min-height: 90px;
   }
 }
+
+.planner, #moon-dates { display: grid; gap: 8px; }
+.planner { font-size: .88rem; }
+.planner h3 { margin: 0; }
+#travel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, .75fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 4px;
+}
+#travel input, #travel select { width: 100%; padding-inline: 3px; }
+.steps { display: flex; align-items: center; justify-content: space-between; }
+#elapsed:empty { display: none; }
+#moon-dates button { text-align: left; }
+.planner .btn:hover { border-color: var(--accent); }
