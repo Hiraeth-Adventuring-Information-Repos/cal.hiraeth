@@ -12,8 +12,6 @@
   --chip-fg: #2f2417;
   --focus: #2f58b7;
   --today-ring: #b33a34;
-  --weekend-header-fg: #54422f;
-  --weekend-cell-bg: rgba(0, 0, 0, 0.06);
 }
 
 body[data-theme="dark"] {
@@ -28,8 +26,6 @@ body[data-theme="dark"] {
   --chip-fg: #f2e7cf;
   --focus: #78a5ff;
   --today-ring: #de6a62;
-  --weekend-header-fg: #9f8867;
-  --weekend-cell-bg: rgba(0, 0, 0, 0.16);
 }
 
 * {
@@ -255,6 +251,8 @@ input:focus-visible,
 }
 
 .calendar-panel {
+  container-type: inline-size;
+  min-width: 0;
   min-height: 520px;
   display: grid;
   grid-template-rows: auto 1fr;
@@ -263,7 +261,7 @@ input:focus-visible,
 
 .day-names {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 4px;
 }
 
@@ -274,13 +272,10 @@ input:focus-visible,
   font-family: "Cinzel", serif;
 }
 
-.day-name.weekend {
-  color: var(--weekend-header-fg);
-}
-
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-rows: repeat(3, 1fr);
   gap: 4px;
 }
 
@@ -294,14 +289,6 @@ input:focus-visible,
   flex-direction: column;
   gap: 6px;
   position: relative;
-}
-
-.day-cell.weekend {
-  background: var(--weekend-cell-bg);
-}
-
-.day-cell.empty {
-  visibility: hidden;
 }
 
 .day-cell.has-events {
@@ -332,10 +319,27 @@ input:focus-visible,
   background: #171717;
 }
 
-.moon-badge.new { background: #171717; }
-.moon-badge.full { background: #ececec; }
-.moon-badge.waxing { background: linear-gradient(90deg, #ececec 50%, #171717 50%); }
-.moon-badge.waning { background: linear-gradient(90deg, #171717 50%, #ececec 50%); }
+.moon-badge.waxing { background: linear-gradient(90deg, #171717 50%, #ececec 50%); }
+.moon-badge.waning { background: linear-gradient(90deg, #ececec 50%, #171717 50%); }
+.moon-badge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--center);
+  transform: scaleX(var(--curve));
+}
+
+@container (max-width: 840px) {
+  .day-name { font-size: 0; }
+  .day-name::before { content: attr(data-short); font-size: .78rem; }
+}
+
+@container (max-width: 560px) {
+  .day-cell { padding: 3px 1px; align-items: center; }
+  .moon-badge { position: static; flex-shrink: 0; }
+  .day-cell > * { max-width: 100%; }
+}
 
 .event-list {
   display: flex;
@@ -494,17 +498,19 @@ input:focus-visible,
 
 @media (max-width: 1040px) {
   .content-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 780px) {
+  .app-shell { grid-template-columns: minmax(0, 1fr); }
+  .jump-controls, .top-controls, select { min-width: 0; max-width: 100%; }
   .month-label-wrap {
     width: 100%;
   }
 
   .month-bar {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
   }
 

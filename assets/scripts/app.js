@@ -13,7 +13,7 @@
     "Galious",
     "Nocturum",
   ];
-  const WEEKDAYS = ["Pythda", "Minda", "Voida", "Ethearda", "Nyda", "Hestda", "Bethda"];
+  const WEEKDAYS = ["Pythda", "Minda", "Voida", "Ethearda", "Nyda", "Thalsda", "Luda", "Tanzda", "Hestda", "Bethda"];
   const DAYS_PER_MONTH = 30;
   const DAYS_PER_YEAR = 360;
   const PMA_OFFSET = 3673;
@@ -39,45 +39,18 @@
     },
   ];
 
-  const LUMINUS_LENGTH = 29;
-  const LUMINUS_PHASES = [
-    "Full",
-    "Waning Gibbous",
-    "Waning Gibbous",
-    "Last Quarter",
-    "Last Quarter",
-    "Waning Crescent",
-    "New",
-    "New",
-    "Waxing Crescent",
-    "Waxing Crescent",
-    "First Quarter",
-    "First Quarter",
-    "Waxing Gibbous",
-    "Waxing Gibbous",
-    "Full",
-    "Full",
-    "Waning Gibbous",
-    "Waning Gibbous",
-    "Last Quarter",
-    "Last Quarter",
-    "Waning Crescent",
-    "New",
-    "New",
-    "Waxing Crescent",
-    "Waxing Crescent",
-    "First Quarter",
-    "First Quarter",
-    "Waxing Gibbous",
-    "Waxing Gibbous",
+  const LORON_PERIOD = 29.5;
+  const PHASES = [
+    "New", "Waxing Crescent", "First Quarter", "Waxing Gibbous",
+    "Full", "Waning Gibbous", "Last Quarter", "Waning Crescent",
   ];
 
   const PHASE_DETAILS = {
-    New: "Luminus is dark. Quiet operations and secrecy are favored.",
+    New: "Loron is dark. Quiet operations and secrecy are favored.",
     "Waxing Crescent": "A thin crescent rises. Auspicious for beginnings and travel.",
-    "First Quarter": "Half-lit Luminus favors oaths and declarations.",
+    "First Quarter": "Half-lit Loron favors oaths and declarations.",
     "Waxing Gibbous": "Power gathers. Study and ritual work are favorable.",
-    Full: "Luminus at peak brightness. Ceremonies and omens are strongest.",
+    Full: "Loron at peak brightness. Ceremonies and omens are strongest.",
     "Waning Gibbous": "Reflection and repair dominate this phase.",
     "Last Quarter": "Resolve old debts and unfinished vows.",
     "Waning Crescent": "The moon thins. Best for stealth and endings.",
@@ -195,10 +168,11 @@
     syncSearchMenuA11y();
 
     els.dayNames.innerHTML = "";
-    WEEKDAYS.forEach((dayName, index) => {
+    WEEKDAYS.forEach((dayName) => {
       const item = document.createElement("div");
       item.className = "day-name";
-      if (index >= 5) item.classList.add("weekend");
+      item.title = dayName;
+      item.dataset.short = dayName.slice(0, 2);
       item.textContent = dayName;
       els.dayNames.appendChild(item);
     });
@@ -564,22 +538,9 @@
     const visibleEvents = getVisibleEvents();
     els.calendarDays.innerHTML = "";
 
-    const firstWeekday = positiveMod(absDay(state.year, state.monthIndex, 1), 7);
-    const rows = Math.ceil((firstWeekday + DAYS_PER_MONTH) / 7);
-    els.calendarDays.style.gridTemplateRows = `repeat(${rows}, minmax(90px, 1fr))`;
-
-    for (let i = 0; i < firstWeekday; i += 1) {
-      const empty = document.createElement("div");
-      empty.className = "day-cell empty";
-      if (i >= 5) empty.classList.add("weekend");
-      els.calendarDays.appendChild(empty);
-    }
-
     for (let day = 1; day <= DAYS_PER_MONTH; day += 1) {
-      const weekdayIndex = positiveMod(firstWeekday + day - 1, 7);
       const cell = document.createElement("div");
       cell.className = "day-cell";
-      if (weekdayIndex >= 5) cell.classList.add("weekend");
       cell.tabIndex = 0;
 
       if (state.year === WORLD_TODAY.year && state.monthIndex === WORLD_TODAY.month - 1 && day === WORLD_TODAY.day) {
@@ -597,8 +558,10 @@
       const phase = moonPhase(state.year, state.monthIndex, day);
       const moon = document.createElement("button");
       moon.type = "button";
-      moon.className = `moon-badge ${phase.cssClass}`;
-      moon.title = `Luminus: ${phase.name}`;
+      moon.className = phase.waxing ? "moon-badge waxing" : "moon-badge waning";
+      moon.style.setProperty("--curve", Math.abs(2 * phase.lit - 1));
+      moon.style.setProperty("--center", phase.lit > 0.5 ? "#ececec" : "#171717");
+      moon.title = `Loron: ${phase.name} (${Math.round(phase.lit * 100)}% lit)`;
       moon.addEventListener("mouseenter", (event) => showMoonTooltip(event, state.year, state.monthIndex, day, phase));
       moon.addEventListener("mousemove", (event) => positionMoonTooltip(event.clientX, event.clientY));
       moon.addEventListener("mouseleave", hideMoonTooltip);
@@ -686,7 +649,7 @@
       .sort((a, b) => a.title.localeCompare(b.title));
 
     els.dayDetailsTitle.textContent = `${MONTHS[state.monthIndex]} ${day}`;
-    els.dayDetailsMeta.textContent = `${weekdayName(state.year, state.monthIndex, day)} · Luminus: ${phase.name}`;
+    els.dayDetailsMeta.textContent = `${weekdayName(state.year, state.monthIndex, day)} · Loron: ${phase.name} (${Math.round(phase.lit * 100)}% lit)`;
 
     els.dayDetailsEvents.innerHTML = "";
     if (!events.length) {
@@ -721,7 +684,7 @@
     els.dayEmbed.innerHTML = `
       <h2>${escapeHtml(displayDate(state.year, state.monthIndex, state.day))}</h2>
       <p><strong>${escapeHtml(weekdayName(state.year, state.monthIndex, state.day))}</strong></p>
-      <p><strong>Luminus:</strong> ${escapeHtml(phase.name)}</p>
+      <p><strong>Loron:</strong> ${escapeHtml(phase.name)}</p>
       <p>${escapeHtml(PHASE_DETAILS[phase.name] || "")}</p>
       <h3>Events</h3>
       ${
@@ -757,8 +720,8 @@
   let moonHideTimer = null;
 
   function showMoonTooltip(event, year, monthIndex, day, phase, pin = false) {
-    els.moonWhen.textContent = displayDate(year, monthIndex, day);
-    els.moonText.textContent = PHASE_DETAILS[phase.name] || "Luminus follows a 29-day cycle.";
+    els.moonWhen.textContent = displayDate(year, monthIndex, day) + " · " + phase.name + " · " + Math.round(phase.lit * 100) + "% lit";
+    els.moonText.textContent = PHASE_DETAILS[phase.name] || "Loron follows a 29.5-day cycle.";
     positionMoonTooltip(event.clientX, event.clientY);
     els.moonTooltip.style.display = "block";
     els.moonTooltip.setAttribute("aria-hidden", "false");
@@ -795,19 +758,18 @@
   }
 
   function moonPhase(year, monthIndex, day) {
-    const index = positiveMod(absDay(year, monthIndex, day) + 10, LUMINUS_LENGTH);
-    const name = LUMINUS_PHASES[index] || "New";
-
-    let cssClass = "new";
-    if (name.includes("Full")) cssClass = "full";
-    else if (name.includes("Waxing") || name.includes("First")) cssClass = "waxing";
-    else if (name.includes("Waning") || name.includes("Last")) cssClass = "waning";
-
-    return { index, name, cssClass };
+    // Planet Pythia samples Delphi noon, with new moon at midnight 1 Novnus 80 BEC.
+    const elapsed = absDay(year, monthIndex, day) - absDay(80, 0, 1) + 0.5;
+    const cycle = positiveMod(elapsed, LORON_PERIOD) / LORON_PERIOD;
+    const quarter = Math.round(cycle * 4);
+    const nearQuarter = Math.abs(cycle - quarter / 4) * LORON_PERIOD < 0.5;
+    const index = nearQuarter ? (quarter * 2) % 8 : 2 * Math.floor(cycle * 4) + 1;
+    const lit = (1 - Math.cos(2 * Math.PI * cycle)) / 2;
+    return { name: PHASES[index], lit, waxing: cycle < 0.5 };
   }
 
   function weekdayName(year, monthIndex, day) {
-    const index = positiveMod(absDay(year, monthIndex, day), 7);
+    const index = positiveMod(absDay(year, monthIndex, day), WEEKDAYS.length);
     return WEEKDAYS[index];
   }
 
